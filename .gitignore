@@ -1,0 +1,11 @@
+config.json
+speaker.json
+speaker_old*.json
+models/
+logs/
+temp/
+backups/
+__pycache__/
+.idea/
+*.iml
+voice_assistant_notes.txt

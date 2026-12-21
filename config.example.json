@@ -1,0 +1,22 @@
+{
+    "server": "http://192.168.0.99:5000",
+
+    "username": "YourUsername",
+    "password": "YourPassword",
+
+    "race_management_enabled": false,
+    "race_modification_enabled": false,
+    "speaker_threshold": null,
+    "name_only_threshold": 0.4,
+
+    "tone_volume": 0.25,
+    "speech_volume": 0.10,
+    "speech_rate": 2,
+    "reply_gap": 0.15,
+    "follow_up": 3.0,
+    "timeout": 5.0,
+    "min_word_ms": 45,
+
+    "device": null,
+    "gate": null
+}

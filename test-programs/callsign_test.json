@@ -1,0 +1,39 @@
+{
+  "comment": [
+    "Pilots for callsign_test.py, exported from a RotorHazard database.",
+    "Edit freely: add a pilot to try a callsign the roster does not have yet.",
+    "The spoken form is phonetic if set, else callsign, else name."
+  ],
+  "pilots": [
+    {
+      "id": 1,
+      "callsign": "Jim",
+      "name": "Jim",
+      "phonetic": ""
+    },
+    {
+      "id": 2,
+      "callsign": "David",
+      "name": "David",
+      "phonetic": ""
+    },
+    {
+      "id": 3,
+      "callsign": "Rob",
+      "name": "Rob",
+      "phonetic": ""
+    },
+    {
+      "id": 4,
+      "callsign": "Mike",
+      "name": "Mike",
+      "phonetic": ""
+    },
+    {
+      "id": 5,
+      "callsign": "Steve",
+      "name": "Steve",
+      "phonetic": ""
+    }
+  ]
+}

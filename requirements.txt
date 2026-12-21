@@ -1,0 +1,13 @@
+vosk==0.3.45
+sounddevice>=0.5
+numpy>=1.24
+# resamples microphones that cannot record at 16 kHz
+scipy>=1.10
+colorama>=0.4
+
+# the [client] extra brings websocket-client with it; without it the SocketIO
+# client cannot use the websocket transport rh_client.py asks for first
+python-socketio[client]>=5
+# a transitive dependency of the above, but listed because assistant.py imports
+# it directly for the /api/status fetch
+requests>=2.28

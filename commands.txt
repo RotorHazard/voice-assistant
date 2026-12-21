@@ -1,0 +1,327 @@
+# RotorHazard voice assistant - command definitions
+#
+# A {name} line starts a command; every line after it is one phrasing for that
+# same command. The handler for each name is defined in assistant.py, so adding
+# a phrasing here needs no code change, but adding a new {name} does.
+#
+# Pattern syntax:
+#   word          required, must appear in order
+#   [word ...]    optional, may be absent
+#   (this|that)   alternatives, one required
+#   <pilot>       slot, filled from the current heat's callsigns
+#
+# Matching is an ordered subsequence, so filler words and the odd dropped word
+# will not break a phrasing -- which means short filler words rarely need to be
+# written here at all. Leaving them out is worth doing: every word listed goes
+# into the recognizer's vocabulary, and a short common word there gives silence
+# something to be mistaken for. The optional "the" in "tell me the version" was
+# producing twelve spurious matches per minute of silence on its own; dropping
+# it removed all of them, and the phrase is still recognized because an
+# unlisted word simply decodes as unknown and is skipped.
+#
+# The phrasings below are written down to their content words for that reason.
+# Saying "what version are you running" still works, and was verified to: the
+# filler decodes as unknown and is skipped, while "are", "you", "running",
+# "is", "your" and "say" stay out of the vocabulary entirely. That took it from
+# twelve words to six with no loss in recognition.
+
+{version}
+version
+what version
+report version
+software version
+tell me version
+
+{hear}
+hear
+can you hear me
+
+# A sound check: the timer says "Testing 1, 2, 3", or counts to the number
+# given. "give", "say", "speak", "me", "a" are unlisted and skipped, so "give me
+# a test", "say a test count" and "speak a test count to five" all match, and
+# "to" is filler. A count goes to ten whatever callouts there are, and as high
+# as the timer has callouts beyond that.
+{test}
+test
+test count
+
+{test_count}
+test count <count>
+count <count>
+# "to" before the number is decoded as "two" as often as not; these outscore the
+# two above by that word, so "count to five" is five, and "count to two" still two
+test count two <count>
+count two <count>
+
+# Runs the last command again, if it only asked something. "that" and "say"
+# are not listed: both are common enough to be heard in noise, and unlisted
+# words are skipped, so "repeat that" and "say that again" still match.
+{repeat}
+repeat
+again
+
+{race_format}
+race format
+
+# The commands below are answered entirely by the server: each sends one of
+# RotorHazard's own %TOKEN% callouts and lets RHData.doReplace fill it in from
+# live race state. Phrasings stay at one or two content words for the usual
+# reason -- every word listed joins the recognizer's vocabulary, and a word
+# there is something silence can be mistaken for.
+
+{round}
+round
+
+# "one" as well as "won": once the callout numbers are in the grammar the two
+# compete for the same sound, and an outdoor session heard "who won last race"
+# as "who one last race" three times. And "undo": with lap editing enabled,
+# "won the" decodes as that. All three are in the grammar anyway, and none of
+# the commands they belong to can be reached from "who".
+{winner}
+winner
+who (won|one|undo)
+
+# "won" is never listed on its own. It is what the recognizer returns for both
+# "one" and "was", either of which is said constantly at a race, and an outdoor
+# session decoded it out of noise 47 times in 89 minutes. "who" is what makes it
+# safe: the same session decoded "who" 4 times, and the pair together would have
+# fired once. Adding "race" after it was measured to catch nothing further, so
+# the phrasing is the shorter one people actually say.
+
+{previous_winner}
+previous winner
+who (won|one|undo) previous race
+who (won|one|undo) last race
+
+{leader}
+leader
+leading
+
+{race_result}
+result
+
+{lineup}
+lineup
+current heat
+
+{freqs}
+frequencies
+
+{lap_totals}
+lap totals
+
+{time}
+time
+
+{coop_info}
+(co-op|coop) [race] (target|targets)
+
+{race_time}
+race time
+
+# The Run page's numbered callouts, said by number. The slot holds only as many
+# number words as there are callouts defined, so a timer with ten of them puts
+# ten words in the grammar and not thirty; the list is read at startup, each
+# time a race is staged, and each time a callout is played. Contiguous, because number words are short and
+# common and "callout" is what keeps a stray one from being taken for an order.
+{callout}
+(callout|coop|current) <number>
+# "coop" and "current" are what "callout" was heard as, five times in one
+# session. Safe to take here because the number must follow at once, and the
+# real co-op and current-heat commands each need a word these never carry.
+
+# %RACE_STATUS_CALL% is a whole sentence for every state, including "There is
+# no race in progress", so nothing is added to it here. Both word orders,
+# because "the status of the race" puts "race" after "status" and an optional
+# word found later in the phrase is not then treated as absent.
+{race_status}
+[race] status
+status [race]
+
+# "of" is not listed; it decodes as unknown and is skipped
+{meaning_of_life}
+meaning life
+
+{fastest_lap}
+fastest lap
+
+{fastest_speed}
+(fastest|top) speed
+
+# The event-wide pair. Two phrasings each, because both word orders are natural
+# and neither can be reached from the other: "fastest lap tonight" wants the
+# qualifier last, "fastest event lap" wants it in the middle, and matching is an
+# ordered subsequence. Each outscores the race-wide "fastest lap" by one word,
+# which is what keeps the two apart.
+
+{event_fastest_lap}
+fastest lap (today|tonight|event)
+fastest event lap
+
+{event_fastest_speed}
+(fastest|top) speed (today|tonight|event)
+(fastest|top) event speed
+
+{heat}
+heat
+
+# These name a pilot. The slot is filled from the pilots in the current heat, so
+# the words come and go with the heat rather than being listed here. "for" is
+# left out deliberately: an unlisted word decodes as unknown and is skipped, so
+# "fastest lap for david" matches without it costing a vocabulary entry.
+
+{pilot_fastest_lap}
+fastest lap [time] <pilot>
+<pilot> fastest lap [time]
+
+{pilot_fastest_speed}
+(fastest|top) speed <pilot>
+<pilot> (fastest|top) speed
+
+# The pilot's best of the whole event rather than of this race. The qualifier is
+# what separates these from the race-scoped pair above, and the pilot's name is
+# what separates them from the event-wide pair further up: each outscores both
+# by one word, which is the margin the matcher asks for. No new vocabulary.
+# "[time]" as in the race pair, or "randy fastest lap time today" ties with it.
+{pilot_event_fastest_lap}
+fastest lap [time] (today|tonight|event) <pilot>
+fastest lap [time] <pilot> (today|tonight|event)
+<pilot> fastest lap [time] (today|tonight|event)
+fastest event lap [time] <pilot>
+
+{pilot_event_fastest_speed}
+(fastest|top) speed (today|tonight|event) <pilot>
+(fastest|top) speed <pilot> (today|tonight|event)
+<pilot> (fastest|top) speed (today|tonight|event)
+(fastest|top) event speed <pilot>
+
+{pilot_lap_count}
+laps <pilot>
+<pilot> laps
+
+# Laps over the whole event. One word more than the lap count above, so it
+# wins whenever "today" is heard; "how many laps has <pilot> completed today"
+# matches the first line, "has" and "completed" being unlisted and skipped.
+{pilot_event_laps}
+laps <pilot> (today|tonight|event)
+laps (today|tonight|event) <pilot>
+<pilot> laps (today|tonight|event)
+event laps <pilot>
+<pilot> event laps
+
+# "what lap is david on" asks for a lap number, not a lap count, so it is a
+# command of its own rather than another phrasing above: a command has one
+# handler, and this one has to word its own answer. Singular "lap" is what
+# separates the two, and it is already in the vocabulary. The lap commands that
+# also use it -- fastest, last, average -- each require their own word as well,
+# so none of them can be reached from this phrasing.
+{pilot_lap_number}
+lap <pilot>
+<pilot> lap
+
+{pilot_position}
+position <pilot>
+<pilot> position
+
+{pilot_time_behind}
+behind <pilot>
+<pilot> behind
+
+{pilot_last_lap}
+last lap [time] <pilot>
+<pilot> last lap [time]
+
+{pilot_last_speed}
+last speed <pilot>
+<pilot> last speed
+
+{pilot_average_lap}
+average lap [time] <pilot>
+<pilot> average lap [time]
+
+# Races won, over the whole event. "today" is not listed: it is already in the
+# grammar for the event-wide fastest commands and is skipped as filler here.
+# "won" takes its "one" alias as it does for the winner commands, and the
+# singular "race" is accepted only with "won" after the name, so "race david"
+# on its own -- which is "who won the race, david" -- cannot reach this.
+{pilot_races_won}
+(races|race) <pilot> (won|one)
+races <pilot>
+wins <pilot>
+<pilot> wins
+<pilot> (won|one) races
+
+# Race management. These change the race rather than ask about it, and one of
+# them ends it, so they act only when --race-management-enabled is given; with
+# it off they are still heard, and answer that race management is not enabled.
+#
+# Their words must stay together: "start" and "stop" count only next to
+# "race", which is what the contiguous flag in assistant.py enforces. Either
+# order is accepted: "race stop" was heard three times in a row at a race and
+# matched nothing while the race ran on.
+# Words outside the grammar are invisible to the matcher, so "stop the race"
+# needs no phrasing of its own and "the" is not listed -- listing it would put a
+# very common short word in the grammar for nothing.
+{start_race}
+start race
+race start
+stage race
+
+{stop_race}
+stop race
+race stop
+
+{save_race}
+save race
+save laps
+
+# Lap editing changes the record of a race rather than the running of one, so
+# it is behind its own flag, --race-modification-enabled. Deleting reads the
+# pilot's name back and waits for "confirm"; restoring is the undo and does
+# not. "the", "for" and the possessive "'s" are not listed -- they decode as
+# unknown and are skipped -- so "delete the last lap for david" and "delete
+# david's last lap" both match. The existing "last lap for <pilot>" query
+# shares three of these words; the verb is what outscores it.
+{delete_last_lap}
+(delete|remove) last lap <pilot>
+(delete|remove) <pilot> last lap
+
+{restore_last_lap}
+restore last lap <pilot>
+restore <pilot> last lap
+undo [last] (delete|remove) [lap] <pilot>
+
+# The same undo with no pilot named: the one whose lap was deleted most recently
+# is meant. A command of its own because the pilot comes from what the assistant
+# remembers rather than from the phrase, and a slot cannot be optional.
+{undo_delete}
+undo [last] (delete|remove) [lap]
+
+# The timer's Auto Adjust for one pilot: while racing it adds the passes their
+# node missed and sets the node's new EnterAt/ExitAt; once stopped it redoes
+# their laps, and with no current race it redoes their run in the last saved
+# race. "you", "the", "by", "do" and "perform" are skipped, so "you missed the
+# last lap by david", "recover david's last lap" and "perform auto marshal laps
+# for david" match. "crossing" may stand for "lap". "missed last lap" and
+# "recover last lap" outscore the "last lap" query by the verb, as delete does,
+# and "marshal laps" outscores the lap count. The words must be adjacent, so
+# "laps" between "marshal" and the name needs a phrasing of its own.
+{recover_lap}
+(missed|recover) [last] (lap|crossing) <pilot>
+(missed|recover) <pilot> [last] (lap|crossing)
+[auto] (marshal|marshaling) <pilot>
+[auto] (marshal|marshaling) <pilot> laps
+[auto] (marshal|marshaling) laps <pilot>
+
+# Its undo. "undo" outscores the marshal phrasing above by one word, and "added"
+# keeps "delete the lap you added" away from deleting the last lap.
+{undo_recover}
+undo [auto] (marshal|marshaling) <pilot>
+undo [auto] (marshal|marshaling) <pilot> laps
+undo [auto] (marshal|marshaling) laps <pilot>
+(undo|delete|remove) [last] lap [you] added <pilot>
+
+# The same with no pilot named: the one most recently adjusted by voice.
+{undo_recover_last}
+undo [auto] (marshal|marshaling)
+(undo|delete|remove) [last] lap [you] added
