@@ -57,3 +57,7 @@ To try it without a timer (simulation mode), see
   project's files
 - [Test programs](doc/test-programs.md): testing the microphone, the speech and
   pilot callsigns
+
+---
+
+Developed with assistance from Claude Code
