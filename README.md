@@ -2,6 +2,7 @@
 
 A voice assistant that lets a RotorHazard operator control the timer by voice.
 It runs as a stand-alone program (written in Python), and is compatible with RotorHazard server version 4.6.0 or later.
+It recognizes a defined set of vocabulary words, and does not need an internet connection to operate.
 
 Say "Hey RotorHazard" and a command, and the timer responds. Some examples:
 
